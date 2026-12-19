@@ -1,9 +1,10 @@
 import type {
-  IGetFilteredWorkEntriesDto,
   IGetWorkEntriesQueryDto,
   IPaginatedOrganizationWorkEntriesQueryDto,
 } from "@packages/types";
 import { viewerScope, type Viewer } from "@/lib/query-scope";
+
+type FilteredQuery = { selectedUserId?: string; from: string; to: string };
 
 const all = ["workEntries"] as const;
 
@@ -15,6 +16,6 @@ export const workEntryKeys = {
     viewer: Viewer,
     query: IPaginatedOrganizationWorkEntriesQueryDto
   ) => [...all, ...viewerScope(viewer), "organization", query] as const,
-  filtered: (viewer: Viewer, query: IGetFilteredWorkEntriesDto) =>
+  filtered: (viewer: Viewer, query: FilteredQuery) =>
     [...all, ...viewerScope(viewer), "filtered", query] as const,
 };

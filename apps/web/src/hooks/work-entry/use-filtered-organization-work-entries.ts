@@ -5,14 +5,8 @@ import {
 } from "@packages/types";
 import api from "@/lib/axios/axios";
 import { useCurrentUser } from "@/hooks/user/use-current-user";
+import { localDateRange } from "@/lib/utils/local-date-range";
 import { workEntryKeys } from "./work-entry.keys";
-
-interface IFilteredWorkEntriesQueryDto {
-  selectedUserId?: string;
-  from?: string;
-  to?: string;
-  year?: number;
-}
 
 export const useGetFilteredWorkEntries = (
   query: IGetFilteredWorkEntriesDto
@@ -20,22 +14,14 @@ export const useGetFilteredWorkEntries = (
   const { selectedUserId, filter } = query;
   const { data: currentUser } = useCurrentUser();
 
-  const filteredQuery: IFilteredWorkEntriesQueryDto = {
-    selectedUserId,
-  };
-
-  switch (filter.type) {
-    case "dateRange":
-      filteredQuery.from = filter.from.toISOString();
-      filteredQuery.to = filter.to.toISOString();
-      break;
-    case "year":
-      filteredQuery.year = filter.year;
-      break;
-  }
+  const range =
+    filter.type === "year"
+      ? localDateRange(new Date(filter.year, 0, 1), new Date(filter.year, 11, 31))
+      : localDateRange(filter.from, filter.to);
+  const filteredQuery = { selectedUserId, ...range };
 
   return useQuery({
-    queryKey: workEntryKeys.filtered(currentUser, query),
+    queryKey: workEntryKeys.filtered(currentUser, filteredQuery),
     queryFn: async () => {
       const res = await api.get<IWorkEntryDtoWithUser[]>(
         "work-entry/filtered",
