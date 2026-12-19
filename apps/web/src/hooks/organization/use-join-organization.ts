@@ -1,6 +1,7 @@
 import api from "@/lib/axios/axios";
 import { IJoinOrganizationDto } from "@packages/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { userKeys } from "@/hooks/user/user.keys";
 
 export function useJoinOrganization() {
   const queryClient = useQueryClient();
@@ -12,7 +13,7 @@ export function useJoinOrganization() {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      queryClient.invalidateQueries({ queryKey: userKeys.current() });
     },
   });
 }

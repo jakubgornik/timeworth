@@ -5,6 +5,7 @@ import {
 } from "@packages/types";
 import api from "@/lib/axios/axios";
 import { useCurrentUser } from "@/hooks/user/use-current-user";
+import { workEntryKeys } from "./work-entry.keys";
 
 interface IFilteredWorkEntriesQueryDto {
   selectedUserId?: string;
@@ -34,7 +35,7 @@ export const useGetFilteredWorkEntries = (
   }
 
   return useQuery({
-    queryKey: ["filteredWorkEntries", currentUser?.id, filteredQuery],
+    queryKey: workEntryKeys.filtered(currentUser, query),
     queryFn: async () => {
       const res = await api.get<IWorkEntryDtoWithUser[]>(
         "work-entry/filtered",

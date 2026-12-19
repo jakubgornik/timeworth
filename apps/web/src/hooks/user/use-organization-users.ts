@@ -6,6 +6,7 @@ import {
   ICurrentUserDto as IUserDto,
 } from "@packages/types";
 import api from "@/lib/axios/axios";
+import { userKeys } from "./user.keys";
 
 export const useOrganizationUsers = (
   query: IPaginatedOrganizationUsersQueryDto
@@ -13,7 +14,7 @@ export const useOrganizationUsers = (
   const { data: currentUser } = useCurrentUser();
 
   return useQuery({
-    queryKey: ["managedUsers", currentUser?.id, query],
+    queryKey: userKeys.managed(currentUser, query),
     queryFn: async () => {
       const res = await api.get<IPaginatedResponseDto<IUserDto>>("user", {
         params: query,
