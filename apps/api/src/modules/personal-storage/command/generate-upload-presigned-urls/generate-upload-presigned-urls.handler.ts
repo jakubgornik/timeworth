@@ -1,6 +1,7 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import {
   ForbiddenException,
+  Logger,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -11,6 +12,8 @@ import { IPresignedUrlResponse, STORAGE_LIMITS } from '@packages/types';
 
 @CommandHandler(GenerateUploadPresignedUrlsCommand)
 export class GenerateUploadPresignedUrlsHandler implements ICommandHandler<GenerateUploadPresignedUrlsCommand> {
+  private readonly logger = new Logger(GenerateUploadPresignedUrlsHandler.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storageService: StorageService,
@@ -20,7 +23,7 @@ export class GenerateUploadPresignedUrlsHandler implements ICommandHandler<Gener
     userId,
     files,
   }: GenerateUploadPresignedUrlsCommand): Promise<IPresignedUrlResponse[]> {
-    await this.removeExpiredDeletedFiles(userId);
+    await this.cleanupExpiredReservations(userId);
 
     const reservations = await Promise.all(
       files.map(async (file) => {
@@ -86,20 +89,36 @@ export class GenerateUploadPresignedUrlsHandler implements ICommandHandler<Gener
     }));
   }
 
-  private async removeExpiredDeletedFiles(userId: string): Promise<void> {
-    const files = await this.prisma.storedFile.findMany({
+  private async cleanupExpiredReservations(userId: string): Promise<void> {
+    const now = new Date();
+    const expired = { userId, uploadUrlExpiresAt: { lte: now } };
+
+    // Confirmation also requires deletedAt: null. Claim expired reservations
+    // atomically so a concurrent confirmation cannot revive an object we delete.
+    await this.prisma.storedFile.updateMany({
       where: {
-        userId,
-        deletedAt: { not: null },
-        uploadUrlExpiresAt: { lte: new Date() },
+        ...expired,
+        deletedAt: null,
+        status: { in: [FileStatus.PENDING, FileStatus.FAILED] },
       },
+      data: { deletedAt: now },
+    });
+
+    const files = await this.prisma.storedFile.findMany({
+      where: { ...expired, deletedAt: { not: null } },
       select: { id: true, s3Path: true },
     });
 
     await Promise.all(
       files.map(async (file) => {
         // An old PUT may have recreated the object after the initial deletion.
-        await this.storageService.removeFile(file.s3Path);
+        try {
+          await this.storageService.removeFile(file.s3Path);
+        } catch {
+          // Keep the reservation charged and retry on the next upload.
+          this.logger.warn(`Could not clean up expired reservation ${file.id}`);
+          return;
+        }
         await this.prisma.storedFile.deleteMany({
           where: { id: file.id, userId, deletedAt: { not: null } },
         });

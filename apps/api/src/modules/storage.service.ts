@@ -69,6 +69,10 @@ export class StorageService {
       });
       await this.s3Client.send(command);
     } catch (error) {
+      // Abandoned uploads may never have created an object.
+      if (error instanceof S3ServiceException && error.name === 'NoSuchKey') {
+        return;
+      }
       throw new InternalServerErrorException('Failed to delete file', {
         cause: error,
       });
