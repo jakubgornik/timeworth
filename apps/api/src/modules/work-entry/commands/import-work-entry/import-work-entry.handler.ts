@@ -1,15 +1,23 @@
-import { PrismaService } from '@packages/db';
+import { WorkEntryTimeService } from '../../work-entry-time.service';
+import { Prisma, PrismaService } from '@packages/db';
 import { ImportWorkEntriesCommand } from './import-work-entry.command';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { Prisma } from '@packages/db';
 import { BadRequestException } from '@nestjs/common';
 
 @CommandHandler(ImportWorkEntriesCommand)
 export class ImportWorkEntriesHandler implements ICommandHandler<ImportWorkEntriesCommand> {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly time: WorkEntryTimeService,
+  ) {}
 
   async execute({ dto }: ImportWorkEntriesCommand) {
     if (!dto.length) return { count: 0 };
+
+    const entries = dto.map((entry, index) => ({
+      ...entry,
+      hoursWorked: this.time.validateAndCalculateHours(entry, index + 2),
+    }));
 
     return this.prisma.$transaction(async (tx) => {
       const userIds = [...new Set(dto.map((entry) => entry.userId))];
@@ -21,23 +29,20 @@ export class ImportWorkEntriesHandler implements ICommandHandler<ImportWorkEntri
         users.map((user) => [user.id, user.organizationId]),
       );
 
-      const data: Prisma.WorkEntryCreateManyInput[] = dto.map((entry) => {
+      const data: Prisma.WorkEntryCreateManyInput[] = entries.map((entry) => {
         const organizationId = organizations.get(entry.userId);
         if (!organizationId) {
           throw new BadRequestException(
             `Cannot find organization for user ${entry.userId}`,
           );
         }
-        const hoursWorked =
-          (entry.endedAt.getTime() - entry.startedAt.getTime()) /
-          (1000 * 60 * 60);
 
         return {
           title: entry.title,
           startedAt: entry.startedAt,
           endedAt: entry.endedAt,
           description: entry.description ?? '',
-          hoursWorked,
+          hoursWorked: entry.hoursWorked,
           userId: entry.userId,
           organizationId,
         };

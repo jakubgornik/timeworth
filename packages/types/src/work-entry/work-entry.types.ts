@@ -28,7 +28,9 @@ export interface ICreateWorkEntryDto
     | "hoursWorked"
     | "userId"
     | "organizationId"
-  > {}
+  > {
+  timezone?: string;
+}
 
 interface TimePeriod {
   from: Date;

@@ -1,13 +1,17 @@
+import { isTimeZone } from 'class-validator';
 import { Injectable, BadRequestException, HttpException } from '@nestjs/common';
 import { ImportWorkEntryInput } from './commands/import-work-entry/import-work-entry.command';
 import { ImportWorkEntryValidator } from './utils/import-work-entries.validator';
-import { fromZonedTime } from 'date-fns-tz';
+import { WorkEntryTimeService } from './work-entry-time.service';
 import { ImportWorkEntriesEmptyFileException } from './exceptions/work-entry.exceptions';
 import { ImportReader } from './import-reader.service';
 
 @Injectable()
 export class ImportWorkEntriesService {
-  constructor(private readonly reader: ImportReader) {}
+  constructor(
+    private readonly reader: ImportReader,
+    private readonly time: WorkEntryTimeService,
+  ) {}
 
   async parseWorkEntriesFile(
     file: Express.Multer.File,
@@ -15,6 +19,9 @@ export class ImportWorkEntriesService {
     userTimezone: string,
   ): Promise<ImportWorkEntryInput[]> {
     try {
+      if (typeof userTimezone !== 'string' || !isTimeZone(userTimezone)) {
+        throw new BadRequestException('A valid timezone is required');
+      }
       const rawData = await this.reader.read(file.buffer);
 
       if (!rawData.length) {
@@ -26,8 +33,8 @@ export class ImportWorkEntriesService {
         const { title, description, startedAt, endedAt } =
           ImportWorkEntryValidator.validate(row, rowIndex);
 
-        const startedAtUtc = fromZonedTime(startedAt, userTimezone);
-        const endedAtUtc = fromZonedTime(endedAt, userTimezone);
+        const startedAtUtc = this.time.fromSpreadsheet(startedAt, userTimezone);
+        const endedAtUtc = this.time.fromSpreadsheet(endedAt, userTimezone);
 
         return {
           title,
@@ -35,6 +42,7 @@ export class ImportWorkEntriesService {
           endedAt: endedAtUtc,
           description,
           userId,
+          timezone: userTimezone,
         } satisfies ImportWorkEntryInput;
       });
     } catch (error) {
