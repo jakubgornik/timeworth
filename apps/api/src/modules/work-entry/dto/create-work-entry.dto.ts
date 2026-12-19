@@ -1,14 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ICreateWorkEntryDto } from '@packages/types';
 import { Type } from 'class-transformer';
-import { IsDate, IsString } from 'class-validator';
+import {
+  IsDate,
+  IsOptional,
+  IsString,
+  IsTimeZone,
+  ValidateIf,
+} from 'class-validator';
 
 export class CreateWorkEntryDto implements ICreateWorkEntryDto {
   @ApiProperty()
   @IsString()
   title: string;
 
-  @ApiPropertyOptional()
+  @ApiProperty()
   @Type(() => Date)
   @IsDate()
   startedAt: Date;
@@ -19,6 +25,12 @@ export class CreateWorkEntryDto implements ICreateWorkEntryDto {
   endedAt: Date;
 
   @ApiPropertyOptional()
+  @IsOptional()
   @IsString()
   description?: string;
+
+  @ApiPropertyOptional({ default: 'UTC' })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsTimeZone()
+  timezone?: string;
 }

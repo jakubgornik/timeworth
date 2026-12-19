@@ -1,25 +1,27 @@
+import { WorkEntryTimeService } from '../../work-entry-time.service';
 import { PrismaService } from '@packages/db';
 import { CreateWorkEntryCommand } from './create-work-entry.command';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { WorkEntryStartedAtBeforeEndedAt } from '../../exceptions/work-entry.exceptions';
 
 @CommandHandler(CreateWorkEntryCommand)
 export class CreateWorkEntryHandler implements ICommandHandler<CreateWorkEntryCommand> {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly time: WorkEntryTimeService,
+  ) {}
 
   async execute({ createWorkEntryDto }: CreateWorkEntryCommand): Promise<void> {
-    const { startedAt, endedAt } = createWorkEntryDto;
-
-    if (endedAt <= startedAt) {
-      throw new WorkEntryStartedAtBeforeEndedAt();
-    }
-
-    const hoursWorked =
-      (endedAt.getTime() - startedAt.getTime()) / (1000 * 60 * 60);
-
+    const { title, description, startedAt, endedAt, userId, organizationId } =
+      createWorkEntryDto;
+    const hoursWorked = this.time.validateAndCalculateHours(createWorkEntryDto);
     await this.prisma.workEntry.create({
       data: {
-        ...createWorkEntryDto,
+        title,
+        description,
+        startedAt,
+        endedAt,
+        userId,
+        organizationId,
         hoursWorked,
       },
     });

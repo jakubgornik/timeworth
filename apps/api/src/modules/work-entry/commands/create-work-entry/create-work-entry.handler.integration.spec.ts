@@ -1,3 +1,4 @@
+import { WorkEntryTimeService } from '../../work-entry-time.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '@packages/db';
 import { CreateWorkEntryHandler } from './create-work-entry.handler';
@@ -16,7 +17,7 @@ describe('CreateWorkEntryHandler Integration Test', () => {
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [CreateWorkEntryHandler, PrismaService],
+      providers: [WorkEntryTimeService, CreateWorkEntryHandler, PrismaService],
     }).compile();
 
     handler = module.get<CreateWorkEntryHandler>(CreateWorkEntryHandler);

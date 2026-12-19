@@ -1,3 +1,4 @@
+import { WorkEntryTimeService } from '../../work-entry-time.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '@packages/db';
 import { ImportWorkEntriesHandler } from './import-work-entry.handler';
@@ -6,9 +7,6 @@ import {
   ImportWorkEntryInput,
 } from './import-work-entry.command';
 import { BadRequestException } from '@nestjs/common';
-
-const calcHoursWorked = (startedAt: Date, endedAt: Date) =>
-  (endedAt.getTime() - startedAt.getTime()) / (1000 * 60 * 60);
 
 describe('ImportWorkEntriesHandler', () => {
   let handler: ImportWorkEntriesHandler;
@@ -28,6 +26,7 @@ describe('ImportWorkEntriesHandler', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        WorkEntryTimeService,
         ImportWorkEntriesHandler,
         { provide: PrismaService, useValue: prisma },
       ],
@@ -69,7 +68,7 @@ describe('ImportWorkEntriesHandler', () => {
       startedAt: entry.startedAt,
       endedAt: entry.endedAt,
       description: entry.description ?? '',
-      hoursWorked: calcHoursWorked(entry.startedAt, entry.endedAt),
+      hoursWorked: [4, 8][idx],
       userId: entry.userId,
       organizationId: `org-${idx + 1}`,
     }));
@@ -161,6 +160,25 @@ describe('ImportWorkEntriesHandler', () => {
       ),
     ).rejects.toThrow('Cannot find organization for user user-2');
     expect(prisma.workEntry.createMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid local times with the spreadsheet row before starting a transaction', async () => {
+    const entry = {
+      title: 'Work',
+      userId: 'user',
+      timezone: 'Europe/Warsaw',
+      startedAt: new Date('2026-07-01T06:00:00Z'),
+      endedAt: new Date('2026-07-01T18:15:00Z'),
+    };
+    await expect(
+      handler.execute(
+        new ImportWorkEntriesCommand([
+          entry,
+          { ...entry, endedAt: new Date('2026-07-01T18:30:00Z') },
+        ]),
+      ),
+    ).rejects.toThrow('20:15 at row 3');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('does not access the database for an empty batch', async () => {

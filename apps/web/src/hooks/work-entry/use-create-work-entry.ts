@@ -9,10 +9,15 @@ export function useCreateWorkEntry() {
 
   return useMutation({
     mutationFn: async (data: ICreateWorkEntryDto) => {
-      const res = await api.post("/work-entry", {
-        ...data,
-        withCredentials: true,
-      });
+      const res = await api.post(
+        "/work-entry",
+        {
+          ...data,
+          timezone:
+            data.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+        { withCredentials: true }
+      );
       return res.data;
     },
     onSuccess: () => {

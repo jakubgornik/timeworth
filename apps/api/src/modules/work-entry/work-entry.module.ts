@@ -14,8 +14,10 @@ import { ImportWorkEntriesService } from './import-work-entries.service';
 import { ImportWorkEntriesHandler } from './commands/import-work-entry/import-work-entry.handler';
 import { StorageModule } from '../storage.module';
 import { ImportReader } from './import-reader.service';
+import { WorkEntryTimeService } from './work-entry-time.service';
 
 const services = [
+  WorkEntryTimeService,
   WorkEntryService,
   ExportService,
   ImportWorkEntriesService,
