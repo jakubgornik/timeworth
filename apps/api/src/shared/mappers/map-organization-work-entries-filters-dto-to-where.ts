@@ -1,3 +1,4 @@
+import { workEntryDateRange } from './work-entry-date-range';
 import { Prisma } from '@packages/db';
 import { OrganizationWorkEntriesFiltersDto } from 'src/modules/work-entry/dto/organization-work-entries-filters.dto';
 
@@ -30,29 +31,12 @@ export const mapOrganizationWorkEntriesFiltersDtoToWhere = (
   }
 
   if (filters?.workEntryStartedAt && filters?.workEntryEndedAt) {
-    const startDate = new Date(filters.workEntryStartedAt);
-    const endDate = new Date(filters.workEntryEndedAt);
-
-    startDate.setHours(0, 0, 0, 0);
-    endDate.setHours(23, 59, 59, 999);
-
-    where.OR = [
-      {
-        startedAt: {
-          gte: startDate,
-          lte: endDate,
-        },
-      },
-      {
-        endedAt: {
-          gte: startDate,
-          lte: endDate,
-        },
-      },
-      {
-        AND: [{ startedAt: { lte: startDate } }, { endedAt: { gte: endDate } }],
-      },
-    ];
+    const range = workEntryDateRange(
+      filters.workEntryStartedAt,
+      filters.workEntryEndedAt,
+    );
+    where.startedAt = { lte: range.lte };
+    where.endedAt = { gt: range.gte };
   }
 
   return where;

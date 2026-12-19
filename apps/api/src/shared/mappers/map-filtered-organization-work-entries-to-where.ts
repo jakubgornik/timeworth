@@ -1,3 +1,4 @@
+import { workEntryDateRange } from './work-entry-date-range';
 import { Prisma } from '@packages/db';
 
 interface FilteredWorkEntriesParams {
@@ -12,26 +13,12 @@ export const mapFilteredWorkEntriesDtoToWhere = (
   const where: Prisma.WorkEntryWhereInput = {};
 
   if (filters.from && filters.to) {
-    const startDate = new Date(filters.from);
-    const endDate = new Date(filters.to);
-
-    startDate.setHours(0, 0, 0, 0);
-
-    endDate.setHours(23, 59, 59, 999);
-
-    where.startedAt = {
-      gte: startDate,
-      lte: endDate,
-    };
+    where.startedAt = workEntryDateRange(filters.from, filters.to);
   } else if (filters.year) {
-    const yearNum = parseInt(filters.year);
-    const yearStart = new Date(`${yearNum}-01-01T00:00:00.000Z`);
-    const yearEnd = new Date(`${yearNum}-12-31T23:59:59.999Z`);
-
-    where.startedAt = {
-      gte: yearStart,
-      lte: yearEnd,
-    };
+    where.startedAt = workEntryDateRange(
+      `${filters.year}-01-01`,
+      `${filters.year}-12-31`,
+    );
   }
 
   return where;

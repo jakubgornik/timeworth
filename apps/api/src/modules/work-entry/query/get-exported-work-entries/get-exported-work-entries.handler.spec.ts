@@ -110,7 +110,7 @@ describe('GetExportedWorkEntriesHandler', () => {
       title: 'Planning',
       hoursWorked: 0,
       workEntryStartedAt: '2026-10-01T00:00:00.000Z',
-      workEntryEndedAt: '2026-10-22T00:00:00.000Z',
+      workEntryEndedAt: '2026-10-22T23:59:59.999Z',
     };
 
     await handler.execute(new GetExportedWorkEntriesQuery(filters, user));
@@ -120,7 +120,8 @@ describe('GetExportedWorkEntriesHandler', () => {
         organizationId: 'org-1',
         AND: {
           AND: [{ title: { contains: 'Alpha', mode: 'insensitive' } }],
-          OR: expect.any(Array),
+          startedAt: { lte: new Date(filters.workEntryEndedAt) },
+          endedAt: { gt: new Date(filters.workEntryStartedAt) },
           title: { contains: 'Planning', mode: 'insensitive' },
           hoursWorked: 0,
         },
@@ -198,11 +199,11 @@ describe('GetExportedWorkEntriesHandler', () => {
     });
   });
 
-  it('should keep date OR predicates inside the mandatory organization scope', async () => {
+  it('should keep date overlap predicates inside the mandatory organization scope', async () => {
     prisma.workEntry.findMany.mockResolvedValue([]);
     const filters = {
       workEntryStartedAt: '2026-10-01T00:00:00.000Z',
-      workEntryEndedAt: '2026-10-22T00:00:00.000Z',
+      workEntryEndedAt: '2026-10-22T23:59:59.999Z',
     };
 
     await handler.execute(new GetExportedWorkEntriesQuery(filters, user));
@@ -210,7 +211,10 @@ describe('GetExportedWorkEntriesHandler', () => {
     expect(prisma.workEntry.findMany).toHaveBeenCalledWith({
       where: {
         organizationId: 'org-1',
-        AND: expect.objectContaining({ OR: expect.any(Array) }),
+        AND: {
+          startedAt: { lte: new Date(filters.workEntryEndedAt) },
+          endedAt: { gt: new Date(filters.workEntryStartedAt) },
+        },
       },
       orderBy: { startedAt: 'desc' },
     });
