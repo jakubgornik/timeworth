@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios/axios";
 import { useNotification } from "../use-notification";
+import { workEntryKeys } from "./work-entry.keys";
 
 export const useDeleteWorkEntry = () => {
   const queryClient = useQueryClient();
@@ -16,8 +17,7 @@ export const useDeleteWorkEntry = () => {
     },
     onSuccess: () => {
       showSuccess("Successfully deleted work entry");
-      queryClient.invalidateQueries({ queryKey: ["workEntries"] });
-      queryClient.invalidateQueries({ queryKey: ["organizationWorkEntries"] });
+      queryClient.invalidateQueries({ queryKey: workEntryKeys.all });
     },
   });
 };

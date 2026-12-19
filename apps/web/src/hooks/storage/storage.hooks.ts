@@ -4,6 +4,8 @@ import {
   useQueryClient,
   keepPreviousData,
 } from "@tanstack/react-query";
+import { useCurrentUser } from "../user/use-current-user";
+import { storageKeys } from "./storage.keys";
 import api from "@/lib/axios/axios";
 import axios from "axios";
 import { useNotification } from "../use-notification";
@@ -27,8 +29,12 @@ const mapFilesToMetadata = (files: File[]): IFileMetadataDto[] => {
 };
 
 const useGetStorageFile = (query: IPaginatedStorageFileQueryDto) => {
+  const { data: currentUser } = useCurrentUser();
+  const userId = currentUser?.id;
+
   return useQuery({
-    queryKey: ["employee-files", query],
+    queryKey: storageKeys.files(userId, query),
+    enabled: !!userId,
     queryFn: async () => {
       const res = await api.get<IPaginatedResponseDto<IStorageFileDto>>(
         "/personal-storage",
@@ -46,6 +52,7 @@ const useGetStorageFile = (query: IPaginatedStorageFileQueryDto) => {
 
 const useUploadStorageFile = () => {
   const queryClient = useQueryClient();
+  const { data: currentUser } = useCurrentUser();
   const { showSuccess, showError } = useNotification();
 
   return useMutation({
@@ -83,13 +90,16 @@ const useUploadStorageFile = () => {
       showError("Some files could not be uploaded. Please try again.");
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["employee-files"] });
+      queryClient.invalidateQueries({
+        queryKey: storageKeys.userFiles(currentUser?.id),
+      });
     },
   });
 };
 
 const useDeleteStorageFile = () => {
   const queryClient = useQueryClient();
+  const { data: currentUser } = useCurrentUser();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -99,7 +109,9 @@ const useDeleteStorageFile = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["employee-files"] });
+      queryClient.invalidateQueries({
+        queryKey: storageKeys.userFiles(currentUser?.id),
+      });
     },
   });
 };

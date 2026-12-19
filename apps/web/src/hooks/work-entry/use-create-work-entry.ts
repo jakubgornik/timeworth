@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios/axios";
 import { ICreateWorkEntryDto } from "@packages/types";
 import { useNotification } from "../use-notification";
+import { workEntryKeys } from "./work-entry.keys";
 
 export function useCreateWorkEntry() {
   const queryClient = useQueryClient();
@@ -22,7 +23,7 @@ export function useCreateWorkEntry() {
     },
     onSuccess: () => {
       showSuccess("Successfully created work entry");
-      queryClient.invalidateQueries({ queryKey: ["workEntries"] });
+      queryClient.invalidateQueries({ queryKey: workEntryKeys.all });
     },
     onError: () => {
       showError("Failed to create work entry");

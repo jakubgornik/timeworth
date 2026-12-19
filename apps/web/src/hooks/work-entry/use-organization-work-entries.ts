@@ -6,6 +6,7 @@ import {
   IWorkEntryDto,
 } from "@packages/types";
 import api from "@/lib/axios/axios";
+import { workEntryKeys } from "./work-entry.keys";
 
 export const useOrganizationWorkEntries = (
   query: IPaginatedOrganizationWorkEntriesQueryDto
@@ -13,7 +14,7 @@ export const useOrganizationWorkEntries = (
   const { data: currentUser } = useCurrentUser();
 
   return useQuery({
-    queryKey: ["organizationWorkEntries", currentUser?.id, query],
+    queryKey: workEntryKeys.organization(currentUser, query),
     queryFn: async () => {
       const res = await api.get<IPaginatedResponseDto<IWorkEntryDto>>(
         "work-entry/organization/work-entries",

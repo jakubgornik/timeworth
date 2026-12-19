@@ -32,7 +32,6 @@ import {
 import { useJoinOrganization } from "@/hooks/organization/use-join-organization";
 import { useNotification } from "@/hooks/use-notification";
 import { AxiosError } from "axios";
-import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 
 const joinOrganizationErrorMap: Record<number, { message: string }> = {
@@ -46,7 +45,6 @@ export function JoinOrganizationDialog() {
   const [open, setOpen] = useState(false);
   const { mutate: joinOrganization } = useJoinOrganization();
   const { showError, showSuccess } = useNotification();
-  const queryClient = useQueryClient();
 
   const form = useForm<JoinOrganizationForm>({
     resolver: zodResolver(joinOrganizationSchema),
@@ -65,7 +63,6 @@ export function JoinOrganizationDialog() {
     joinOrganization(payload, {
       onSuccess: () => {
         showSuccess("Successfully joined the organization");
-        queryClient.invalidateQueries({ queryKey: ["currentUser"] });
       },
       onError: (error) => {
         const axiosError = error as AxiosError;
