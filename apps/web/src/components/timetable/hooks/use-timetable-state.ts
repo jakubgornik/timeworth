@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   getDefaultConfig,
   getWeekDates,
@@ -25,22 +25,20 @@ export function useTimetableState({
   callbacks,
   initialWeek,
 }: UseTimetableStateProps) {
-  const defaultConfig = getDefaultConfig();
-  const mergedConfig = { ...defaultConfig, ...config };
-
-  const timetableConfig: TimetableConfig = {
-    ...mergedConfig,
-    timeSlots: generateTimeSlots(
-      mergedConfig.startHour || 6,
-      mergedConfig.endHour || 22,
-      mergedConfig.intervalMinutes || 15
-    ),
-  };
+  const timetableConfig = useMemo(() => {
+    const merged = { ...getDefaultConfig(), ...config };
+    return {
+      ...merged,
+      timeSlots: generateTimeSlots(
+        merged.startHour,
+        merged.endHour,
+        merged.intervalMinutes || 15
+      ),
+    };
+  }, [config]);
 
   const [currentWeek, setCurrentWeek] = useState(initialWeek || new Date());
-  const [hoveredEvent, setHoveredEvent] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  const [hoveredCell, setHoveredCell] = useState<CellPosition | null>(null);
 
   const [selectionStart, setSelectionStart] = useState<CellPosition | null>(
     null
@@ -59,12 +57,11 @@ export function useTimetableState({
     duration: 1,
   });
 
-  const weekDates = getWeekDates(currentWeek);
-
-  const currentWeekEvents = events.filter((event) => {
-    const weekDateStrings = weekDates.map((date) => formatDateForStorage(date));
-    return weekDateStrings.includes(event.date);
-  });
+  const weekDates = useMemo(() => getWeekDates(currentWeek), [currentWeek]);
+  const currentWeekEvents = useMemo(() => {
+    const dates = new Set(weekDates.map(formatDateForStorage));
+    return events.filter((event) => dates.has(event.date));
+  }, [events, weekDates]);
 
   const navigateWeek = (direction: "prev" | "next") => {
     const newDate = new Date(currentWeek);
@@ -106,9 +103,7 @@ export function useTimetableState({
     setIsEventDialogOpened,
     isNewEventDialogOpened,
     setIsNewEventDialogOpened,
-    hoveredEvent,
     selectedEvent,
-    hoveredCell,
     isSelecting,
     selectionStart,
     selectionEnd,
@@ -120,9 +115,7 @@ export function useTimetableState({
     deleteEvent,
     handleEventClick,
     addNewEvent,
-    setHoveredEvent,
     setSelectedEvent,
-    setHoveredCell,
     setIsSelecting,
     setSelectionStart,
     setSelectionEnd,

@@ -1,5 +1,4 @@
-import { format, startOfMonth, eachMonthOfInterval, subMonths } from "date-fns";
-import { IWorkEntryDto } from "@packages/types";
+import { subMonths } from "date-fns";
 
 export const DEFAULT_DATE_RANGE = {
   from: subMonths(new Date(), 3),
@@ -22,7 +21,6 @@ export const CHART_CONFIG = {
   ACTIVE_DOT_SIZE: 6,
   ANIMATION_DURATION: 800,
   TREND_ANIMATION_DURATION: 1000,
-  TREND_WINDOW: 3,
 } as const;
 
 export const TOOLTIP_STYLES = {
@@ -51,84 +49,4 @@ export const formatHoursAndMinutes = (decimalHours: number): string => {
   if (hours === 0) return `${minutes} minutes`;
   if (minutes === 0) return `${hours} hours`;
   return `${hours} hours ${minutes} minutes`;
-};
-
-const roundToDecimal = (value: number, places: number = 1): number =>
-  Math.round(value * 10 ** places) / 10 ** places;
-
-export const getDateRange = (data: IWorkEntryDto[]) => {
-  const dates = data.map((entry) => new Date(entry.startedAt));
-  return {
-    min: new Date(Math.min(...dates.map((d) => d.getTime()))),
-    max: new Date(Math.max(...dates.map((d) => d.getTime()))),
-  };
-};
-
-export const getMonthlyTotals = (data: IWorkEntryDto[]) => {
-  const { min, max } = getDateRange(data);
-  const months = eachMonthOfInterval({
-    start: startOfMonth(min),
-    end: startOfMonth(max),
-  });
-
-  return months.map((month) => {
-    const monthKey = format(month, "MMM yyyy");
-    const monthData = data.filter((entry) => {
-      const entryMonth = startOfMonth(new Date(entry.startedAt));
-      return entryMonth.getTime() === month.getTime();
-    });
-
-    const totalHours = monthData.reduce(
-      (sum, entry) => sum + entry.hoursWorked,
-      0
-    );
-
-    return {
-      month: monthKey,
-      totalHours: roundToDecimal(totalHours),
-    };
-  });
-};
-
-export const calculateTrendData = (
-  monthlyData: Array<{ month: string; totalHours: number }>
-) => {
-  const chartDataWithTrend = monthlyData.map((item, index, arr) => {
-    let trend = item.totalHours;
-    if (index >= 2) {
-      const sum = arr
-        .slice(index - 2, index + 1)
-        .reduce((acc, curr) => acc + curr.totalHours, 0);
-      trend = sum / 3;
-    } else if (index === 1) {
-      trend = (arr[0].totalHours + arr[1].totalHours) / 2;
-    }
-
-    return {
-      ...item,
-      trend: roundToDecimal(trend),
-      trendChange: 0,
-    };
-  });
-
-  chartDataWithTrend.forEach((item, index) => {
-    if (index > 0) {
-      const prevTrend = chartDataWithTrend[index - 1].trend;
-      if (prevTrend !== 0) {
-        item.trendChange = ((item.trend - prevTrend) / prevTrend) * 100;
-      } else if (item.trend > 0) {
-        item.trendChange = Number.POSITIVE_INFINITY;
-      } else if (item.trend < 0) {
-        item.trendChange = Number.NEGATIVE_INFINITY;
-      }
-      item.trendChange = roundToDecimal(item.trendChange, 2);
-    }
-  });
-
-  return chartDataWithTrend;
-};
-
-export const processChartData = (data: IWorkEntryDto[]) => {
-  const monthlyTotals = getMonthlyTotals(data);
-  return calculateTrendData(monthlyTotals);
 };

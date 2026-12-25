@@ -1,3 +1,4 @@
+import { useMonthlyTrendData } from "../work-entries-trend-card/work-entries-trend-card.utils";
 import { useState, useMemo } from "react";
 import { useGetFilteredWorkEntries } from "@/hooks/work-entry/use-filtered-organization-work-entries";
 import { WorkEntriesChartCard } from "./work-entries-chart-card";
@@ -21,7 +22,8 @@ export function WorkEntriesChartTab() {
     },
     selectedUserId,
   });
-  const chartData = useMemo(() => data || [], [data]);
+  const entries = useMemo(() => data ?? [], [data]);
+  const { monthlyData, trendStats } = useMonthlyTrendData(entries);
 
   return (
     <>
@@ -38,12 +40,12 @@ export function WorkEntriesChartTab() {
         </div>
       </div>
       <WorkEntriesSummaryCard
-        data={chartData}
+        data={entries}
         dateRange={dateRange}
         isLoading={isLoading}
       />
-      <WorkEntriesTrendCard data={chartData} isLoading={isLoading} />
-      <WorkEntriesChartCard data={chartData} isLoading={isLoading} />
+      <WorkEntriesTrendCard trendStats={trendStats} isLoading={isLoading} />
+      <WorkEntriesChartCard data={monthlyData} isLoading={isLoading} />
     </>
   );
 }

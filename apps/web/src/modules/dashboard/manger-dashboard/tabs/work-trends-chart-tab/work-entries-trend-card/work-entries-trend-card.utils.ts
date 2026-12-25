@@ -73,60 +73,36 @@ export const getTrendDirection = (change: number) => {
   };
 };
 
-export const getMonthlyTotals = (data: IWorkEntryDto[]) => {
-  if (!data?.length) return [];
-
-  const dates = data.map((entry) => new Date(entry.startedAt));
-  const minDate = new Date(Math.min(...dates.map((d) => d.getTime())));
-  const maxDate = new Date(Math.max(...dates.map((d) => d.getTime())));
-
-  const months = eachMonthOfInterval({
-    start: startOfMonth(minDate),
-    end: startOfMonth(maxDate),
-  });
-
-  return months.map((month) => {
-    const monthData = data.filter((entry) => {
-      const entryMonth = startOfMonth(new Date(entry.startedAt));
-      return entryMonth.getTime() === month.getTime();
-    });
-
-    return {
-      month: format(month, "MMM yyyy"),
-      totalHours: roundToDecimal(
-        monthData.reduce((sum, entry) => sum + entry.hoursWorked, 0)
-      ),
-    };
-  });
-};
-
-interface MonthlyData {
+export interface MonthlyData {
   month: string;
   totalHours: number;
   trend: number;
-  trendChange: number;
 }
 
-type MonthlyTotals = Pick<MonthlyData, "month" | "totalHours">;
+export function getMonthlyData(data: IWorkEntryDto[]): MonthlyData[] {
+  if (!data.length) return [];
 
-const getMonthlyData = (monthlyTotals: MonthlyTotals[]): MonthlyData[] => {
-  return monthlyTotals.map((item, index) => {
-    const hourValues = monthlyTotals.map((m) => m.totalHours);
-    const trend = calculateMovingAverage(hourValues, index);
+  const totals = new Map<number, number>();
+  let first = Infinity;
+  let last = -Infinity;
+  for (const entry of data) {
+    const month = startOfMonth(new Date(entry.startedAt)).getTime();
+    first = Math.min(first, month);
+    last = Math.max(last, month);
+    totals.set(month, (totals.get(month) ?? 0) + entry.hoursWorked);
+  }
 
-    let trendChange = 0;
-    if (index > 0) {
-      const prevTrend = calculateMovingAverage(hourValues, index - 1);
-      trendChange = calculateTrendChange(trend, prevTrend);
-    }
-
-    return {
-      ...item,
-      trend: roundToDecimal(trend),
-      trendChange: roundToDecimal(trendChange, 2),
-    };
-  });
-};
+  // Include inactive months in both the chart and its moving average.
+  const months = eachMonthOfInterval({ start: first, end: last });
+  const hours = months.map((month) =>
+    roundToDecimal(totals.get(month.getTime()) ?? 0)
+  );
+  return months.map((month, index) => ({
+    month: format(month, "MMM yyyy"),
+    totalHours: hours[index],
+    trend: roundToDecimal(calculateMovingAverage(hours, index)),
+  }));
+}
 
 const DEFAULT_STATS: TrendStats = {
   direction: "Stable",
@@ -168,8 +144,7 @@ const calculateStats = (monthlyData: MonthlyData[]): TrendStats => {
 
 export const useMonthlyTrendData = (data: IWorkEntryDto[]) => {
   return useMemo(() => {
-    const monthlyTotals = getMonthlyTotals(data);
-    const monthlyData = getMonthlyData(monthlyTotals);
+    const monthlyData = getMonthlyData(data);
     const trendStats = calculateStats(monthlyData);
 
     return { monthlyData, trendStats };
