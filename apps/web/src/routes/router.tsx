@@ -6,13 +6,12 @@ import SignupPage from "@/pages/signup";
 import { ProtectedRoute } from "./protected-route";
 import { ManagerRouteGuard } from "./manager-route";
 import { lazyWrap } from "./router.utils";
-import HomePage from "@/pages";
 import { EmployeeRouteGuard } from "./employee-route";
 
 export const router = createBrowserRouter([
   {
     path: ROUTES.HOME,
-    element: <HomePage />,
+    lazy: lazyWrap(() => import("@/pages")),
   },
   {
     path: ROUTES.LOGIN,
