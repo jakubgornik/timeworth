@@ -8,9 +8,8 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import { IWorkEntryDto } from "@packages/types";
+import type { MonthlyData } from "../work-entries-trend-card/work-entries-trend-card.utils";
 import {
-  processChartData,
   CHART_COLORS,
   CHART_CONFIG,
   TOOLTIP_STYLES,
@@ -19,7 +18,7 @@ import { WorkEntriesChartTooltipContent } from "./work-entries-chart-tooltip-con
 import { WorkEntriesChartLegend } from "./work-entries-chart-legend";
 
 interface WorkEntriesComposedChartProps {
-  data: IWorkEntryDto[];
+  data: MonthlyData[];
 }
 
 export function WorkEntriesComposedChart({
@@ -36,7 +35,7 @@ export function WorkEntriesComposedChart({
   return (
     <div className="space-y-4 overflow-hidden">
       <ResponsiveContainer width="100%" height={CHART_CONFIG.HEIGHT}>
-        <ComposedChart data={processChartData(data)}>
+        <ComposedChart data={data}>
           <CartesianGrid
             strokeDasharray="3 3"
             stroke={CHART_COLORS.GRID}

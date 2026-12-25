@@ -1,41 +1,42 @@
+import { lazy, Suspense } from "react";
 import SectionHeader from "@/components/section-header";
 import SectionWrapper from "@/components/section-wrapper";
 import { Card } from "@/components/ui/card";
 import { useCurrentUser } from "@/hooks/user/use-current-user";
-import { useMemo } from "react";
-import { useIsUserManager } from "@/hooks/user/use-is-user-manager";
 import OnboardingContent from "@/modules/dashboard/onboarding-content";
-import WorkEntriesTimetable from "@/modules/dashboard/work-entries-timetable";
-import ManagerDashboard from "@/modules/dashboard/manager-dashboard";
+
+const ManagerDashboard = lazy(
+  () => import("@/modules/dashboard/manager-dashboard")
+);
+const WorkEntriesTimetable = lazy(
+  () => import("@/modules/dashboard/work-entries-timetable")
+);
 
 export default function DashboardPage() {
-  const currentUser = useCurrentUser();
-
-  const userIsOnboarded = useMemo(
-    () => !!currentUser.data?.organization,
-    [currentUser.data?.organization]
-  );
-
-  const isManager = useIsUserManager();
-
-  const renderDashboardContent = () => {
-    if (!userIsOnboarded) {
-      return <OnboardingContent />;
-    }
-
-    if (isManager) {
-      return <ManagerDashboard />;
-    }
-
-    return <WorkEntriesTimetable />;
-  };
+  const { data: user } = useCurrentUser();
+  const Dashboard =
+    user?.organization?.managerId === user?.id
+      ? ManagerDashboard
+      : WorkEntriesTimetable;
 
   return (
     <>
       <SectionHeader title="Dashboard Page" />
       <SectionWrapper className="h-full">
         <Card className="w-full h-full bg-primary">
-          {renderDashboardContent()}
+          {user?.organization ? (
+            <Suspense
+              fallback={
+                <p role="status" className="p-4 text-secondary">
+                  Loading dashboard...
+                </p>
+              }
+            >
+              <Dashboard />
+            </Suspense>
+          ) : (
+            <OnboardingContent />
+          )}
         </Card>
       </SectionWrapper>
     </>

@@ -5,12 +5,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { IWorkEntryDto } from "@packages/types";
+import type { MonthlyData } from "../work-entries-trend-card/work-entries-trend-card.utils";
 import { Loader2 } from "lucide-react";
 import { WorkEntriesComposedChart } from "./work-entries-chart";
 
 interface WorkEntriesChartCardProps {
-  data: IWorkEntryDto[];
+  data: MonthlyData[];
   isLoading: boolean;
 }
 

@@ -5,18 +5,12 @@ import { TimeSlotCellProps } from "./timetable.types";
 export function TimeSlotCell({
   day,
   timeSlot,
-  eventsStartingHere,
-  overlappingEvents,
+  slot,
   isSelecting,
-  isTopSelectedCell,
   selectionInfo,
-  hoveredEvent,
   onCellClick,
   onMouseEnter,
-  onMouseLeave,
   onEventClick,
-  onEventHover,
-  getEventLayoutInfo,
   cellHeight = 25,
 }: TimeSlotCellProps) {
   return (
@@ -26,30 +20,22 @@ export function TimeSlotCell({
       style={{ height: `${cellHeight}px` }}
       onMouseDown={(e) => onCellClick(day, timeSlot, e)}
       onMouseEnter={(e) => onMouseEnter(day, timeSlot, e)}
-      onMouseLeave={onMouseLeave}
     >
-      {isSelecting && selectionInfo && isTopSelectedCell && (
+      {selectionInfo?.day === day && selectionInfo.topTimeSlot === timeSlot && (
         <SelectionOverlay selectionInfo={selectionInfo} />
       )}
-
-      {eventsStartingHere.map((event) => {
-        const layoutInfo = getEventLayoutInfo(event, day);
-
-        return (
-          <EventCard
-            key={event.id}
-            event={event}
-            layoutInfo={layoutInfo}
-            isHovered={hoveredEvent === event.id}
-            isSelecting={isSelecting}
-            overlappingCount={overlappingEvents.length}
-            onEventClick={onEventClick}
-            onMouseEnter={() => onEventHover(event.id)}
-            onMouseLeave={() => onEventHover(null)}
-            cellHeight={cellHeight}
-          />
-        );
-      })}
+      {slot?.starts.map(({ event, width, left }) => (
+        <EventCard
+          key={event.id}
+          event={event}
+          width={width}
+          left={left}
+          isSelecting={isSelecting}
+          overlappingCount={slot.count}
+          onEventClick={onEventClick}
+          cellHeight={cellHeight}
+        />
+      ))}
     </div>
   );
 }

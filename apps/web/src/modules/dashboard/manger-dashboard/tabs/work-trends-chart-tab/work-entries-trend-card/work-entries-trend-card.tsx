@@ -1,21 +1,20 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { IWorkEntryDto } from "@packages/types";
-import { useMonthlyTrendData } from "./work-entries-trend-card.utils";
 import { WorkEntriesTrendCardSkeleton } from "./work-entries-trend-card-skeleton";
-import { WorkEntriesTrendIndicator } from "./work-entries-trend-indicator";
+import {
+  WorkEntriesTrendIndicator,
+  type TrendStats,
+} from "./work-entries-trend-indicator";
 import { WorkEntriesTrendStat } from "./work-entries-trend-stat";
 
 interface WorkEntriesTrendCardProps {
-  data: IWorkEntryDto[];
+  trendStats: TrendStats;
   isLoading: boolean;
 }
 
 export function WorkEntriesTrendCard({
-  data,
+  trendStats,
   isLoading,
 }: WorkEntriesTrendCardProps) {
-  const { trendStats } = useMonthlyTrendData(data);
-
   if (isLoading) {
     return <WorkEntriesTrendCardSkeleton />;
   }

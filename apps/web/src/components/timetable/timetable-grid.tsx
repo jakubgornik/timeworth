@@ -8,21 +8,12 @@ export function TimetableGrid({
   timeSlots,
   daysOfWeek,
   weekDates,
-  getEventsStartingInSlot,
-  getOverlappingEventsForTimeSlot,
-  hasEmptySpace,
-  isCellSelected,
-  isTopSelectedCell,
-  isCellHovered,
+  layout,
   isSelecting,
   selectionInfo,
-  hoveredEvent,
   onCellClick,
   onMouseEnter,
-  onMouseLeave,
   onEventClick,
-  onEventHover,
-  getEventLayoutInfo,
   intervalMinutes = 15,
 }: TimetableGridProps) {
   const isToday = (date: Date) => {
@@ -63,39 +54,20 @@ export function TimetableGrid({
                 {formatTimeSlotDisplay(timeSlot, intervalMinutes)}
               </div>
             </div>
-            {daysOfWeek.map((day) => {
-              const eventsStartingHere = getEventsStartingInSlot(day, timeSlot);
-              const overlappingEvents = getOverlappingEventsForTimeSlot(
-                day,
-                timeSlot
-              );
-              const isEmpty = hasEmptySpace(day, timeSlot);
-
-              return (
-                <TimeSlotCell
-                  key={`${day}-${timeSlot}-${timeIndex}`}
-                  day={day}
-                  timeSlot={timeSlot}
-                  timeIndex={timeIndex}
-                  eventsStartingHere={eventsStartingHere}
-                  overlappingEvents={overlappingEvents}
-                  isEmpty={isEmpty}
-                  isCellSelected={isCellSelected(day, timeSlot)}
-                  isCellHovered={isCellHovered(day, timeSlot)}
-                  isSelecting={isSelecting}
-                  isTopSelectedCell={isTopSelectedCell(day, timeSlot)}
-                  selectionInfo={selectionInfo}
-                  hoveredEvent={hoveredEvent}
-                  onCellClick={onCellClick}
-                  onMouseEnter={onMouseEnter}
-                  onMouseLeave={onMouseLeave}
-                  onEventClick={onEventClick}
-                  onEventHover={onEventHover}
-                  getEventLayoutInfo={getEventLayoutInfo}
-                  cellHeight={CELL_HEIGHT}
-                />
-              );
-            })}
+            {daysOfWeek.map((day) => (
+              <TimeSlotCell
+                key={day}
+                day={day}
+                timeSlot={timeSlot}
+                slot={layout.get(day)?.[timeIndex]}
+                isSelecting={isSelecting}
+                selectionInfo={selectionInfo}
+                onCellClick={onCellClick}
+                onMouseEnter={onMouseEnter}
+                onEventClick={onEventClick}
+                cellHeight={CELL_HEIGHT}
+              />
+            ))}
           </React.Fragment>
         ))}
       </div>

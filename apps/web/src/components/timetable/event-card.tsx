@@ -4,29 +4,21 @@ import { Event } from "./timetable.types";
 
 interface EventCardProps {
   event: Event;
-  isHovered: boolean;
+  width: string;
+  left: string;
   isSelecting: boolean;
   overlappingCount: number;
   onEventClick: (event: Event, e: React.MouseEvent) => void;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
-  layoutInfo: {
-    width: string;
-    left: string;
-    zIndex: number;
-  };
   cellHeight?: number;
 }
 
 export function EventCard({
   event,
-  layoutInfo,
-  isHovered,
+  width,
+  left,
   isSelecting,
   overlappingCount,
   onEventClick,
-  onMouseEnter,
-  onMouseLeave,
   cellHeight = 25,
 }: EventCardProps) {
   const durationInHours = (event.duration * 15) / 60;
@@ -34,16 +26,13 @@ export function EventCard({
   return (
     <div
       data-event-id={event.id}
-      className={`absolute ${isSelecting ? "pointer-events-none" : ""} transition-all duration-200 ease-in-out`}
+      className={`absolute z-10 hover:z-20 ${isSelecting ? "pointer-events-none" : ""} transition-all duration-200 ease-in-out`}
       style={{
         height: `${event.duration * cellHeight - 8}px`,
-        width: layoutInfo.width,
-        left: layoutInfo.left,
+        width,
+        left,
         top: "4px",
-        zIndex: layoutInfo.zIndex,
       }}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
     >
       <div
         className={`
@@ -52,11 +41,10 @@ export function EventCard({
           border-l-4 shadow-sm h-full rounded-sm overflow-hidden
           ${overlappingCount > 1 ? "border-r border-slate-600/50" : ""}
           ${isSelecting ? "opacity-75" : ""}
-          ${isHovered ? "ring-1 ring-slate-400" : ""}
+          hover:ring-1 hover:ring-slate-400
           flex flex-col justify-center p-2
         `}
         onClick={(e) => !isSelecting && onEventClick(event, e)}
-        style={{ zIndex: layoutInfo.zIndex, minHeight: "unset" }}
       >
         <div className="font-medium truncate text-xs leading-tight">
           {event.title}

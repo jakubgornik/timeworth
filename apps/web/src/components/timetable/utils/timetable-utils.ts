@@ -1,4 +1,4 @@
-import { TimePeriod, TimetableConfig } from "../timetable.types";
+import { TimePeriod } from "../timetable.types";
 import { startOfWeek, addDays, startOfDay, endOfDay } from "date-fns";
 import { format, toZonedTime, fromZonedTime } from "date-fns-tz";
 
@@ -18,8 +18,7 @@ export const generateTimeSlots = (
   return slots;
 };
 
-export const getDefaultConfig = (): TimetableConfig => ({
-  timeSlots: generateTimeSlots(),
+export const getDefaultConfig = () => ({
   daysOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
   startHour: 6,
   endHour: 20,

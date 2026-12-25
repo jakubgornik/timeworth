@@ -1,10 +1,10 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo } from "react";
+import { buildTimetableLayout } from "./utils/timetable-layout";
 import { TimetableHeader } from "./timetable-header";
 import { TimetableGrid } from "./timetable-grid";
 import { useTimetableState } from "./hooks/use-timetable-state";
 import {
-  formatDate,
   formatDateForStorage,
   getDateRangeFromDates,
   getWeekRange,
@@ -36,14 +36,12 @@ export function Timetable({
   loading,
 }: TimetableProps) {
   const {
-    hoveredEvent,
     isEventDialogOpened,
     setIsEventDialogOpened,
     isNewEventDialogOpened,
 
     setIsNewEventDialogOpened,
     selectedEvent,
-    hoveredCell,
     isSelecting,
     selectionStart,
     selectionEnd,
@@ -55,9 +53,7 @@ export function Timetable({
     deleteEvent,
     handleEventClick,
     addNewEvent,
-    setHoveredEvent,
 
-    setHoveredCell,
     setIsSelecting,
     setSelectionStart,
     setSelectionEnd,
@@ -88,14 +84,12 @@ export function Timetable({
 
   const handleMouseEnter = useCallback(
     (day: string, timeSlot: string, e: React.MouseEvent) => {
-      setHoveredCell({ day, timeSlot });
-
       if (isSelecting && selectionStart && selectionStart.day === day) {
         e.stopPropagation();
         setSelectionEnd({ day, timeSlot });
       }
     },
-    [isSelecting, selectionStart, setHoveredCell, setSelectionEnd]
+    [isSelecting, selectionStart, setSelectionEnd]
   );
 
   const handleMouseUp = useCallback(() => {
@@ -141,7 +135,7 @@ export function Timetable({
     setSelectionEnd,
   ]);
 
-  const getSelectionInfo = useCallback(() => {
+  const selectionInfo = useMemo(() => {
     if (
       !isSelecting ||
       !selectionStart ||
@@ -158,131 +152,16 @@ export function Timetable({
     const minIndex = Math.min(startIndex, endIndex);
     const maxIndex = Math.max(startIndex, endIndex);
 
-    const selectedSlots = [];
-    for (let i = minIndex; i <= maxIndex; i++) {
-      selectedSlots.push(timetableConfig.timeSlots[i]);
-    }
-
     return {
-      startIndex: minIndex,
-      endIndex: maxIndex,
       duration: maxIndex - minIndex + 1,
       topTimeSlot: timetableConfig.timeSlots[minIndex],
-      selectedSlots,
       day: selectionStart.day,
     };
   }, [isSelecting, selectionStart, selectionEnd, timetableConfig.timeSlots]);
 
-  const selectionInfo = getSelectionInfo();
-
-  const getEventsStartingInSlot = useCallback(
-    (day: string, timeSlot: string) => {
-      return currentWeekEvents.filter(
-        (event) => event.day === day && event.startTime === timeSlot
-      );
-    },
-    [currentWeekEvents]
-  );
-
-  const getOverlappingEventsForTimeSlot = useCallback(
-    (day: string, timeSlot: string) => {
-      const slotIndex = timetableConfig.timeSlots.indexOf(timeSlot);
-      return currentWeekEvents.filter((event) => {
-        if (event.day !== day) return false;
-        const eventStartIndex = timetableConfig.timeSlots.indexOf(
-          event.startTime
-        );
-        const eventEndIndex = eventStartIndex + event.duration - 1;
-        return slotIndex >= eventStartIndex && slotIndex <= eventEndIndex;
-      });
-    },
+  const layout = useMemo(
+    () => buildTimetableLayout(currentWeekEvents, timetableConfig.timeSlots),
     [currentWeekEvents, timetableConfig.timeSlots]
-  );
-
-  const hasEmptySpace = useCallback(
-    (day: string, timeSlot: string) => {
-      const overlappingEvents = getOverlappingEventsForTimeSlot(day, timeSlot);
-      return overlappingEvents.length === 0;
-    },
-    [getOverlappingEventsForTimeSlot]
-  );
-
-  const isCellSelected = useCallback(
-    (day: string, timeSlot: string) => {
-      if (!selectionInfo || selectionInfo.day !== day) return false;
-      return selectionInfo.selectedSlots.includes(timeSlot);
-    },
-    [selectionInfo]
-  );
-
-  const isTopSelectedCell = useCallback(
-    (day: string, timeSlot: string) => {
-      return (
-        selectionInfo &&
-        selectionInfo.day === day &&
-        selectionInfo.topTimeSlot === timeSlot
-      );
-    },
-    [selectionInfo]
-  );
-
-  const isCellHovered = useCallback(
-    (day: string, timeSlot: string) => {
-      return hoveredCell?.day === day && hoveredCell?.timeSlot === timeSlot;
-    },
-    [hoveredCell]
-  );
-
-  const getEventLayoutInfo = useCallback(
-    (event: Event, day: string) => {
-      const dayEvents = currentWeekEvents.filter((e) => e.day === day);
-      const sortedEvents = dayEvents.sort((a, b) => {
-        const timeCompare = a.startTime.localeCompare(b.startTime);
-        if (timeCompare !== 0) return timeCompare;
-        const durationCompare = b.duration - a.duration;
-        if (durationCompare !== 0) return durationCompare;
-        return a.id.localeCompare(b.id);
-      });
-
-      const eventStartIndex = timetableConfig.timeSlots.indexOf(
-        event.startTime
-      );
-      const eventEndIndex = eventStartIndex + event.duration - 1;
-
-      const overlappingEvents = sortedEvents.filter((otherEvent) => {
-        if (otherEvent.id === event.id) return true;
-        const otherStartIndex = timetableConfig.timeSlots.indexOf(
-          otherEvent.startTime
-        );
-        const otherEndIndex = otherStartIndex + otherEvent.duration - 1;
-        return !(
-          eventEndIndex < otherStartIndex || eventStartIndex > otherEndIndex
-        );
-      });
-
-      let maxConcurrent = 1;
-      for (let i = eventStartIndex; i <= eventEndIndex; i++) {
-        const concurrentAtThisTime = overlappingEvents.filter((otherEvent) => {
-          const otherStartIndex = timetableConfig.timeSlots.indexOf(
-            otherEvent.startTime
-          );
-          const otherEndIndex = otherStartIndex + otherEvent.duration - 1;
-          return i >= otherStartIndex && i <= otherEndIndex;
-        }).length;
-        maxConcurrent = Math.max(maxConcurrent, concurrentAtThisTime);
-      }
-
-      const eventIndex = overlappingEvents.findIndex((e) => e.id === event.id);
-      const columnWidth = 100 / maxConcurrent;
-      const leftPosition = eventIndex * columnWidth;
-
-      return {
-        width: `${columnWidth}%`,
-        left: `${leftPosition}%`,
-        zIndex: hoveredEvent === event.id ? 20 : 10 + eventIndex,
-      };
-    },
-    [currentWeekEvents, timetableConfig.timeSlots, hoveredEvent]
   );
 
   const memoizedWeekRange = useMemo(
@@ -339,25 +218,15 @@ export function Timetable({
               timeSlots={timetableConfig.timeSlots}
               daysOfWeek={timetableConfig.daysOfWeek}
               weekDates={weekDates}
-              formatDate={formatDate}
-              getEventsStartingInSlot={getEventsStartingInSlot}
-              getOverlappingEventsForTimeSlot={getOverlappingEventsForTimeSlot}
-              hasEmptySpace={hasEmptySpace}
-              isCellSelected={isCellSelected}
-              isTopSelectedCell={isTopSelectedCell}
-              isCellHovered={isCellHovered}
+              layout={layout}
               isSelecting={isSelecting}
               selectionInfo={selectionInfo}
-              hoveredEvent={hoveredEvent}
               onCellClick={handleCellClick}
               onMouseEnter={handleMouseEnter}
-              onMouseLeave={() => setHoveredCell(null)}
               onEventClick={(event, e) => {
                 e.stopPropagation();
                 handleEventClick(event);
               }}
-              onEventHover={setHoveredEvent}
-              getEventLayoutInfo={getEventLayoutInfo}
               intervalMinutes={timetableConfig.intervalMinutes}
             />
           </div>
