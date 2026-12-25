@@ -17,10 +17,10 @@ export class WorkEntryTimeService {
     return fromZonedTime(local, timezone);
   }
 
-  validateAndCalculateHours(
+  validatePeriod(
     { startedAt, endedAt, timezone = 'UTC' }: WorkPeriod,
     row?: number,
-  ): number {
+  ): { hoursWorked: number; workDate: Date } {
     const suffix = row === undefined ? '' : ` at row ${row}`;
     const start = toZonedTime(startedAt, timezone);
     const end = toZonedTime(endedAt, timezone);
@@ -52,7 +52,13 @@ export class WorkEntryTimeService {
         );
     }
 
-    return (endedAt.getTime() - startedAt.getTime()) / 3_600_000;
+    // Prisma represents a DATE as UTC midnight. Keep the employee's local calendar date.
+    return {
+      hoursWorked: (endedAt.getTime() - startedAt.getTime()) / 3_600_000,
+      workDate: new Date(
+        Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()),
+      ),
+    };
   }
 
   private isQuarterHour(date: Date): boolean {

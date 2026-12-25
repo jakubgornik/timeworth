@@ -5,7 +5,7 @@ import {
   Statistics,
 } from "./work-entries-heatmap.types";
 import { addDays, format, getDay, startOfYear, subDays } from "date-fns";
-import { IWorkEntryDto } from "@packages/types";
+import type { IWorkEntryDaySummary } from "@packages/types";
 
 const INTENSITY_SCALE = [
   { maxHours: 0, color: "bg-card border-border" },
@@ -53,18 +53,10 @@ const FIRST_HEATMAP_YEAR = 2022;
 
 export const getAvailableYears = (
   selectedYear: number,
-  workEntries: readonly Pick<IWorkEntryDto, "startedAt">[],
   currentYear = new Date().getFullYear(),
 ): number[] => {
-  let firstYear = Math.min(FIRST_HEATMAP_YEAR, currentYear, selectedYear);
-  let lastYear = Math.max(currentYear, selectedYear);
-
-  for (const entry of workEntries) {
-    const year = new Date(entry.startedAt).getFullYear();
-    if (!Number.isFinite(year)) continue;
-    firstYear = Math.min(firstYear, year);
-    lastYear = Math.max(lastYear, year);
-  }
+  const firstYear = Math.min(FIRST_HEATMAP_YEAR, currentYear, selectedYear);
+  const lastYear = Math.max(currentYear, selectedYear);
 
   return Array.from(
     { length: lastYear - firstYear + 1 },
@@ -111,68 +103,28 @@ const calculateStreaks = (
 };
 
 export const useCalendarData = (
-  workEntries: IWorkEntryDto[],
+  summaries: IWorkEntryDaySummary[] | undefined,
   selectedYear: number,
-  isLoading: boolean,
 ): DayData[] => {
   return useMemo(() => {
-    if (isLoading || !workEntries?.length) return [];
+    if (!summaries?.length) return [];
 
-    const dataByDate = new Map<string, DayData>();
-
-    workEntries.forEach((entry) => {
-      const startDate =
-        typeof entry.startedAt === "string"
-          ? new Date(entry.startedAt)
-          : entry.startedAt;
-
-      const dateKey = format(startDate, "yyyy-MM-dd");
-
-      if (startDate.getFullYear() !== selectedYear) {
-        return;
-      }
-
-      if (!dataByDate.has(dateKey)) {
-        dataByDate.set(dateKey, {
-          date: startDate,
-          hours: 0,
-          entries: [],
-          level: 0,
-        });
-      }
-
-      const dayData = dataByDate.get(dateKey)!;
-      dayData.hours += entry.hoursWorked;
-      dayData.entries.push(entry);
-
-      dayData.level = getIntensityLevel(dayData.hours);
-    });
-
+    const byDate = new Map(summaries.map((day) => [day.date, day]));
     const allDays: DayData[] = [];
-    const startDate = new Date(selectedYear, 0, 1);
-    const endDate = new Date(selectedYear, 11, 31);
-
-    const current = new Date(startDate);
-    while (current <= endDate) {
-      const dateKey = format(current, "yyyy-MM-dd");
-      const existingData = dataByDate.get(dateKey);
-
-      if (existingData) {
-        allDays.push(existingData);
-      } else {
-        allDays.push({
-          date: new Date(current),
-          hours: 0,
-          level: 0,
-          entries: [],
-        });
-      }
-
+    const current = new Date(selectedYear, 0, 1);
+    while (current.getFullYear() === selectedYear) {
+      const summary = byDate.get(format(current, "yyyy-MM-dd"));
+      const hours = summary?.hours ?? 0;
+      allDays.push({
+        date: new Date(current),
+        hours,
+        level: getIntensityLevel(hours),
+        sessionCount: summary?.sessionCount ?? 0,
+      });
       current.setDate(current.getDate() + 1);
     }
-
     return allDays;
-  }, [workEntries, selectedYear, isLoading]);
+  }, [summaries, selectedYear]);
 };
 
 export const useStatistics = (
@@ -217,7 +169,7 @@ export const useWeeksLayout = (calendarData: DayData[], isLoading: boolean) => {
         date: subDays(calendarData[0].date, firstDayOfWeek - i),
         hours: 0,
         level: 0,
-        entries: [],
+        sessionCount: 0,
       });
     }
 
@@ -235,7 +187,7 @@ export const useWeeksLayout = (calendarData: DayData[], isLoading: boolean) => {
         date: addDays(lastDate, 1),
         hours: 0,
         level: 0,
-        entries: [],
+        sessionCount: 0,
       });
     }
 

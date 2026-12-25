@@ -1,10 +1,8 @@
-import { IWorkEntryDto } from "@packages/types";
-
 export interface DayData {
   date: Date;
   hours: number;
   level: number;
-  entries: IWorkEntryDto[];
+  sessionCount: number;
 }
 
 export interface Statistics {

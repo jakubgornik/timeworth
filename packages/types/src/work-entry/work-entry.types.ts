@@ -16,19 +16,18 @@ export interface IWorkEntryDto {
   hoursWorked: number;
 }
 
-export interface ICreateWorkEntryDto
-  extends Omit<
-    IWorkEntryDto,
-    | "id"
-    | "createdAt"
-    | "updatedAt"
-    | "billable"
-    | "approved"
-    | "hourlyRate"
-    | "hoursWorked"
-    | "userId"
-    | "organizationId"
-  > {
+export interface ICreateWorkEntryDto extends Omit<
+  IWorkEntryDto,
+  | "id"
+  | "createdAt"
+  | "updatedAt"
+  | "billable"
+  | "approved"
+  | "hourlyRate"
+  | "hoursWorked"
+  | "userId"
+  | "organizationId"
+> {
   timezone?: string;
 }
 
@@ -77,4 +76,15 @@ export interface IWorkEntryDtoWithUser extends IWorkEntryDto {
     email: string;
     name: string | null;
   };
+}
+
+export interface IWorkEntryHeatmapQuery {
+  year: number;
+  selectedUserId?: string;
+}
+
+export interface IWorkEntryDaySummary {
+  date: string;
+  hours: number;
+  sessionCount: number;
 }

@@ -16,9 +16,10 @@ describe('WorkEntryTimeService', () => {
       );
       const endedAt = service.fromSpreadsheet(`${date}T20:15:00`, timezone);
       expect(startedAt).toEqual(new Date(`${date}T${utcStart}:00Z`));
-      expect(
-        service.validateAndCalculateHours({ startedAt, endedAt, timezone }),
-      ).toBe(12.25);
+      expect(service.validatePeriod({ startedAt, endedAt, timezone })).toEqual({
+        hoursWorked: 12.25,
+        workDate: new Date(date),
+      });
     },
   );
 
@@ -32,7 +33,7 @@ describe('WorkEntryTimeService', () => {
     ['invalid', '08:00', 'Invalid'],
   ])('rejects %s to %s', (start, end, reason) => {
     expect(() =>
-      service.validateAndCalculateHours({
+      service.validatePeriod({
         startedAt: new Date(`2026-01-05T${start}Z`),
         endedAt: new Date(`2026-01-05T${end}Z`),
       }),
@@ -45,9 +46,12 @@ describe('WorkEntryTimeService', () => {
       endedAt: new Date('2026-01-05T01:00:00Z'),
       timezone: 'Asia/Tokyo',
     };
-    expect(service.validateAndCalculateHours(period)).toBe(2);
+    expect(service.validatePeriod(period)).toEqual({
+      hoursWorked: 2,
+      workDate: new Date('2026-01-05'),
+    });
     expect(() =>
-      service.validateAndCalculateHours({
+      service.validatePeriod({
         ...period,
         endedAt: new Date('2026-01-05T23:00:00Z'),
       }),

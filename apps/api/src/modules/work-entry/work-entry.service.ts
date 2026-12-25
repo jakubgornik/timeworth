@@ -1,3 +1,5 @@
+import { GetWorkEntryHeatmapDto } from './dto/get-work-entry-heatmap.dto';
+import { GetWorkEntryHeatmapQuery } from './query/get-work-entry-heatmap/get-work-entry-heatmap.query';
 import { Injectable } from '@nestjs/common';
 import { CreateWorkEntryDto } from './dto/create-work-entry.dto';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -68,6 +70,12 @@ export class WorkEntryService {
         sortDto,
         filtersDto,
       ),
+    );
+  }
+
+  async getHeatmap(dto: GetWorkEntryHeatmapDto, user: AuthenticatedUser) {
+    return this.queryBus.execute(
+      new GetWorkEntryHeatmapQuery(dto, requireManagerOrganization(user)),
     );
   }
 

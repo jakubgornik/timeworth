@@ -40,6 +40,8 @@ model User {
   memberships         OrganizationMembership[]
   refreshTokens       RefreshToken[]
   storedFiles         StoredFile[]
+
+  @@index([organizationId])
 }
 
 model Organization {
@@ -79,6 +81,7 @@ model WorkEntry {
   id          String   @id @default(cuid())
   title       String
   startedAt   DateTime
+  workDate    DateTime @db.Date
   endedAt     DateTime
   hoursWorked Float
   description String?
@@ -96,7 +99,10 @@ model WorkEntry {
   organization Organization           @relation(fields: [organizationId], references: [id])
   membership   OrganizationMembership @relation(fields: [membershipId, userId, organizationId], references: [id, userId, organizationId], onDelete: Restrict, onUpdate: Restrict)
 
-  @@index([userId, organizationId])
+  @@index([organizationId, workDate])
+  @@index([organizationId, userId, workDate])
+  @@index([organizationId, startedAt])
+  @@index([userId, organizationId, startedAt])
   @@index([membershipId])
   @@index([startedAt, endedAt])
 }
