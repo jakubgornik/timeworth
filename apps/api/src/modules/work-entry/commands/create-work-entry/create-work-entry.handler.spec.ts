@@ -54,28 +54,29 @@ describe('CreateWorkEntryHandler', () => {
     expect(prisma.workEntry.create).toHaveBeenCalledWith({
       data: {
         ...dto,
+        workDate: new Date('2025-01-01'),
         hoursWorked: expectedHoursWorked,
       },
     });
   });
 
-  it('validates local hours and saves only the UTC instants', async () => {
+  it('saves the local work date alongside the UTC instants', async () => {
     const entry = {
       title: 'Morning',
       userId: 'user',
       organizationId: 'org',
-      startedAt: new Date('2026-07-01T06:00:00Z'),
-      endedAt: new Date('2026-07-01T06:15:00Z'),
+      startedAt: new Date('2026-06-30T23:00:00Z'),
+      endedAt: new Date('2026-06-30T23:15:00Z'),
     };
     await expect(
       handler.execute(new CreateWorkEntryCommand(entry)),
-    ).rejects.toThrow('08:00');
+    ).rejects.toThrow('20:15');
     expect(prisma.workEntry.create).not.toHaveBeenCalled();
     await handler.execute(
-      new CreateWorkEntryCommand({ ...entry, timezone: 'Europe/Warsaw' }),
+      new CreateWorkEntryCommand({ ...entry, timezone: 'Asia/Tokyo' }),
     );
     expect(prisma.workEntry.create).toHaveBeenCalledWith({
-      data: { ...entry, hoursWorked: 0.25 },
+      data: { ...entry, hoursWorked: 0.25, workDate: new Date('2026-07-01') },
     });
   });
 

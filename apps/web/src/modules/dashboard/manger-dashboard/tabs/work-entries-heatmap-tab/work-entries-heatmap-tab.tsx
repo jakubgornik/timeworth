@@ -3,7 +3,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Calendar } from "lucide-react";
 import { useState, useMemo } from "react";
 import { UserSelector } from "../user-selector";
-import { IWorkEntryDto } from "@packages/types";
 import {
   getAvailableYears,
   useCalendarData,
@@ -12,7 +11,7 @@ import {
   useWeeksLayout,
 } from "./work-entries-heatmap.utils";
 
-import { useGetFilteredWorkEntries } from "@/hooks/work-entry/use-filtered-organization-work-entries";
+import { useWorkEntryHeatmap } from "@/hooks/work-entry/use-work-entry-heatmap";
 import { WorkEntriesHeatmapLegend } from "./work-entries-heatmap-legend";
 import { WorkEntriesStatisticsGrid } from "./work-entries-heatmap-statistics-grid";
 import { WorkEntriesHeatmapMonthLabels } from "./work-entries-heatmap-month-labels";
@@ -26,19 +25,15 @@ export function WorkEntriesHeatmapTab() {
   const [selectedUserId, setSelectedUserId] = useState<string | undefined>(
     undefined
   );
-  const { data, isLoading } = useGetFilteredWorkEntries({
-    filter: {
-      type: "year",
-      year: selectedYear,
-    },
-    selectedUserId,
-  });
-  const heatmapData: IWorkEntryDto[] = useMemo(() => data || [], [data]);
-  const availableYears = useMemo(
-    () => getAvailableYears(selectedYear, heatmapData, currentYear),
-    [selectedYear, heatmapData, currentYear]
+  const { data, isLoading } = useWorkEntryHeatmap(
+    selectedYear,
+    selectedUserId
   );
-  const calendarData = useCalendarData(heatmapData, selectedYear, isLoading);
+  const availableYears = useMemo(
+    () => getAvailableYears(selectedYear, currentYear),
+    [selectedYear, currentYear]
+  );
+  const calendarData = useCalendarData(data, selectedYear);
   const weeks = useWeeksLayout(calendarData, isLoading);
   const statisticsData = useStatistics(calendarData, isLoading);
   const monthPositions = useMonthPositions(weeks, selectedYear, isLoading);

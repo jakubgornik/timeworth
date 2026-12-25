@@ -16,7 +16,7 @@ export class ImportWorkEntriesHandler implements ICommandHandler<ImportWorkEntri
 
     const entries = dto.map((entry, index) => ({
       ...entry,
-      hoursWorked: this.time.validateAndCalculateHours(entry, index + 2),
+      ...this.time.validatePeriod(entry, index + 2),
     }));
 
     return this.prisma.$transaction(async (tx) => {
@@ -43,6 +43,7 @@ export class ImportWorkEntriesHandler implements ICommandHandler<ImportWorkEntri
           endedAt: entry.endedAt,
           description: entry.description ?? '',
           hoursWorked: entry.hoursWorked,
+          workDate: entry.workDate,
           userId: entry.userId,
           organizationId,
         };

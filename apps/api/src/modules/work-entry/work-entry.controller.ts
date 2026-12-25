@@ -1,3 +1,4 @@
+import { GetWorkEntryHeatmapDto } from './dto/get-work-entry-heatmap.dto';
 import {
   Body,
   Controller,
@@ -77,6 +78,15 @@ export class WorkEntryController {
       sortDto,
       filtersDto,
     );
+  }
+
+  @Get('heatmap')
+  @AuthEndpoint()
+  getHeatmap(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() dto: GetWorkEntryHeatmapDto,
+  ) {
+    return this.workEntryService.getHeatmap(dto, user);
   }
 
   @Get('filtered')

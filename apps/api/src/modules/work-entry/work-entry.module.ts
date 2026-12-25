@@ -1,3 +1,4 @@
+import { GetWorkEntryHeatmapHandler } from './query/get-work-entry-heatmap/get-work-entry-heatmap.handler';
 import { Module } from '@nestjs/common';
 import { WorkEntryService } from './work-entry.service';
 import { WorkEntryController } from './work-entry.controller';
@@ -31,6 +32,7 @@ const commandHandlers = [
 const queryHandlers = [
   GetWorkEntriesHandler,
   GetOrganizationWorkEntriesHandler,
+  GetWorkEntryHeatmapHandler,
   GetFilteredOrganizationWorkEntriesHandler,
   GetExportedWorkEntriesHandler,
 ];

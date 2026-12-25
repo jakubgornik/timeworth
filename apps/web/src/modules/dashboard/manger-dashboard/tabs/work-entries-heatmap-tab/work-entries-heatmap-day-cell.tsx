@@ -11,8 +11,8 @@ import { DayData } from "./work-entries-heatmap.types";
 export const WorkEntriesHeatmapDayCell = memo(({ day }: { day: DayData }) => {
   const uniqueKey = useMemo(
     () =>
-      `${format(day.date, "yyyy-MM-dd")}-${day.hours}-${day.entries.length}`,
-    [day.date, day.hours, day.entries.length]
+      `${format(day.date, "yyyy-MM-dd")}-${day.hours}-${day.sessionCount}`,
+    [day.date, day.hours, day.sessionCount]
   );
 
   return (
@@ -44,10 +44,10 @@ export const WorkEntriesHeatmapDayCell = memo(({ day }: { day: DayData }) => {
               ? `${day.hours.toFixed(1)} hours logged`
               : "No activity"}
           </div>
-          {day.entries.length > 0 && (
+          {day.sessionCount > 0 && (
             <div className="text-muted-foreground text-xs">
-              {day.entries.length} work session
-              {day.entries.length > 1 ? "s" : ""}
+              {day.sessionCount} work session
+              {day.sessionCount > 1 ? "s" : ""}
             </div>
           )}
         </div>

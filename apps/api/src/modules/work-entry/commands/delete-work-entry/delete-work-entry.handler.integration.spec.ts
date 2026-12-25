@@ -60,6 +60,7 @@ describe('DeleteWorkEntryHandler Integration Test', () => {
         description: 'cleanup target',
         startedAt: new Date('2025-01-02T08:00:00Z'),
         endedAt: new Date('2025-01-02T12:00:00Z'),
+        workDate: new Date('2025-01-02'),
         hoursWorked: 4,
         userId: testUserId,
         organizationId: testOrgId,

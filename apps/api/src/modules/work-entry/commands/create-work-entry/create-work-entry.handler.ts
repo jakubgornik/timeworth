@@ -13,7 +13,8 @@ export class CreateWorkEntryHandler implements ICommandHandler<CreateWorkEntryCo
   async execute({ createWorkEntryDto }: CreateWorkEntryCommand): Promise<void> {
     const { title, description, startedAt, endedAt, userId, organizationId } =
       createWorkEntryDto;
-    const hoursWorked = this.time.validateAndCalculateHours(createWorkEntryDto);
+    const { hoursWorked, workDate } =
+      this.time.validatePeriod(createWorkEntryDto);
     await this.prisma.workEntry.create({
       data: {
         title,
@@ -23,6 +24,7 @@ export class CreateWorkEntryHandler implements ICommandHandler<CreateWorkEntryCo
         userId,
         organizationId,
         hoursWorked,
+        workDate,
       },
     });
   }
